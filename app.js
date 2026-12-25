@@ -1,4 +1,4 @@
-// 수학선생님 전용 교재 파일함: data/list.json(본편·해설답지 세트)과 data/problems.json(문제 찾기)을 읽는다.
+// 수학선생님 전용 교재 파일함: data/list.json(본교재·정답해설 세트)과 data/problems.json(문제 찾기)을 읽는다.
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -20,12 +20,13 @@ function hl(t, ws) {
 }
 function pair(i, page) {
   const s = sets[i], p = page ? ` data-p="${page}"` : '', n = esc(full(s));
-  return s.a ? `<div class="pair"><button data-o="${i}" data-w="q"${p} aria-label="${n} 본편">본편</button><button data-o="${i}" data-w="a" aria-label="${n} 해설답지">해설답지</button></div>`
+  return s.a ? `<div class="pair"><button data-o="${i}" data-w="q"${p} aria-label="${n} 본교재">본교재</button><button data-o="${i}" data-w="a" aria-label="${n} 정답해설">정답해설</button></div>`
              : `<div class="pair one"><button data-o="${i}" data-w="q" aria-label="${n} 보기">보기</button></div>`;
 }
+const cover = s => `<button class="cv" data-v="${s.i}" tabindex="-1" aria-hidden="true"><img src="t/${s.q[0]}.webp" alt="" loading="lazy" decoding="async"></button>`;
 const isTest = s => s.k.endsWith('테스트');
 const full = s => isTest(s) ? `${s.t.startsWith(s.s) || s.t.startsWith('전과정') && s.s.endsWith('전과정') ? '' : s.s + ' '}${s.t.startsWith('전과정') ? s.s + s.t.slice(3) : s.t} ${s.k}` : s.t;
-const row = (s, ws, long) => `<div class="row"><div class="nm"><b>${hl(long ? full(s) : s.t, ws)}</b><small>${s.no ? hl(s.no, ws) + ' · ' : ''}본편 ${s.q[1]}쪽${s.a ? ' · 해설답지 ' + s.a[1] + '쪽' : ''}</small></div>${pair(s.i)}</div>`;
+const row = (s, ws, long) => `<div class="row${isTest(s) ? '' : ' bk'}">${cover(s)}<div class="nm"><button class="tt" data-v="${s.i}" aria-label="${esc(full(s))} 미리보기">${hl(long ? full(s) : s.t, ws)}</button><small>${s.no ? hl(s.no, ws) + ' · ' : ''}${s.q[1]}쪽${s.a ? ' · 해설 ' + s.a[1] + '쪽' : ''}</small></div>${pair(s.i)}</div>`;
 
 function render() {
   const ws = $('q').value.trim().split(/\s+/).filter(Boolean), nw = ws.map(N).filter(Boolean);
@@ -63,6 +64,22 @@ function problems(nw, ws) {
   }).join('') + '</div></section>';
 }
 
+// ── 미리보기: 표지와 안쪽 몇 쪽. 그림을 누르면 그 쪽부터 본다 ──
+let pv = null;
+function preview(i) {
+  const s = pv = sets[i], n = full(s);
+  history.pushState({ v: 'p' }, '');
+  $('ptitle').textContent = n;
+  $('pinfo').textContent = (s.no ? s.no + ' · ' : '') + `본교재 ${s.q[1]}쪽` + (s.a ? ` · 정답해설 ${s.a[1]}쪽` : '');
+  $('pgrid').innerHTML = s.v.map(([w, k]) => { const c = w === 'a' ? '정답해설 ' + k + '쪽' : k === 1 && !isTest(s) && s.q[1] > 20 ? '표지' : k + '쪽';
+    return `<button data-o="${i}" data-w="${w}" data-p="${k}" aria-label="${c}부터 보기"><img src="t/${s[w][0]}-${k}.webp" alt="" decoding="async"><span>${c}</span></button>`; }).join('');
+  $('pbtn').innerHTML = pair(i);
+  $('preview').hidden = false; $('pgrid').scrollTop = 0; document.body.style.overflow = 'hidden'; $('pclose').focus();
+}
+function closeP() { pv = null; $('preview').hidden = true; $('pgrid').replaceChildren(); document.body.style.overflow = ''; }
+$('pclose').onclick = () => history.back();
+$('preview').addEventListener('click', e => { if (e.target === $('preview')) history.back(); });
+
 // ── 보기 ──
 const lib = window.pdfjsLib;
 if (lib) lib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
@@ -70,7 +87,7 @@ let cur = null, which = 'q', doc = null, io = null, zoom = 1, ratio = 1.414, seq
 const msg = t => { const p = document.createElement('p'); p.className = 'state'; p.textContent = t; return p; };
 
 function open(i, w, page) {
-  if (!cur) history.pushState({ v: 1 }, '');
+  if (!cur) history.pushState({ v: 'v' }, '');
   cur = sets[i]; zoom = 1; pos = {};
   $('viewer').hidden = false; document.body.style.overflow = 'hidden';
   $('vtitle').textContent = full(cur); $('tabs').hidden = !cur.a;
@@ -112,7 +129,7 @@ function setZoom(k) { const z = Math.min(3, Math.max(.5, zoom * k)); if (doc && 
 function close() {
   if (!cur) return;
   seq++; cur = null; io && io.disconnect(); if (doc) { doc.destroy(); doc = null; }
-  $('viewer').hidden = true; $('range').hidden = true; $('pages').replaceChildren(); document.body.style.overflow = '';
+  $('viewer').hidden = true; $('range').hidden = true; $('pages').replaceChildren(); if (!pv) document.body.style.overflow = '';
 }
 
 // ── 인쇄: 컴퓨터는 PDF 그대로(가장 또렷함), 폰·태블릿은 고른 쪽을 그림으로 바꿔 인쇄 ──
@@ -159,17 +176,20 @@ addEventListener('afterprint', () => setTimeout(() => $('printArea').replaceChil
 // ── 누르기 ──
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.o) open(+t.dataset.o, t.dataset.w, +t.dataset.p || 0);
+  if (t.dataset.v) preview(+t.dataset.v);
+  else if (t.dataset.o) open(+t.dataset.o, t.dataset.w, +t.dataset.p || 0);
   else if (t.dataset.s !== undefined) { sub = t.dataset.s; if (kind && !sets.some(s => (!sub || s.s === sub) && s.k === kind)) kind = ''; render(); }
   else if (t.dataset.k !== undefined) { kind = t.dataset.k; render(); }
   else if (t.parentNode === $('tabs') && t.dataset.w !== which) show(t.dataset.w);
 });
 $('pages').addEventListener('contextmenu', e => e.preventDefault());
 $('vclose').onclick = () => history.back();
-addEventListener('popstate', close);
+addEventListener('popstate', e => { close(); if (pv && e.state?.v !== 'p') closeP(); });
+if (history.state) history.replaceState(null, '');
 $('zin').onclick = () => setZoom(1.25); $('zout').onclick = () => setZoom(.8);
 document.addEventListener('keydown', e => {
-  if (!cur || e.target.tagName === 'INPUT') return;
+  if (!cur) { if (pv && e.key === 'Escape') history.back(); return; }
+  if (e.target.tagName === 'INPUT') return;
   if (e.key === 'Escape') history.back();
   else if (e.key === '+' || e.key === '=') setZoom(1.25); else if (e.key === '-') setZoom(.8);
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); $('vprint').click(); }
