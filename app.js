@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = s => String(s).toLowerCase().replace(/[\s_\-·~.,()#$]/g, '');
 const url = f => 'f/' + f[0] + '.pdf';
-let sets = [], probs = null, probLoad = null, sub = '', kind = '';
+let sets = [], series = [], probs = null, probLoad = null, sub = '', kind = '', more = 60;
 
 // ── 목록 ──
 function chips(box, vals, cur, attr) {
@@ -23,10 +23,21 @@ function pair(i, page) {
   return s.a ? `<div class="pair"><button data-o="${i}" data-w="q"${p} aria-label="${n} 본교재">본교재</button><button data-o="${i}" data-w="a" aria-label="${n} 정답해설">정답해설</button></div>`
              : `<div class="pair one"><button data-o="${i}" data-w="q" aria-label="${n} 보기">보기</button></div>`;
 }
-const cover = s => `<button class="cv" data-v="${s.i}" tabindex="-1" aria-hidden="true"><img src="t/${s.q[0]}.webp" alt="" loading="lazy" decoding="async"></button>`;
+const cover = s => `<button class="cv" data-v="${s.i}" tabindex="-1" aria-hidden="true">${im(s.q[0])}</button>`;
 const isTest = s => s.k.endsWith('테스트');
 const full = s => isTest(s) ? `${s.t.startsWith(s.s) || s.t.startsWith('전과정') && s.s.endsWith('전과정') ? '' : s.s + ' '}${s.t.startsWith('전과정') ? s.s + s.t.slice(3) : s.t} ${s.k}` : s.t;
 const row = (s, ws, long) => `<div class="row${isTest(s) ? '' : ' bk'}">${cover(s)}<div class="nm"><button class="tt" data-v="${s.i}" aria-label="${esc(full(s))} 미리보기">${hl(long ? full(s) : s.t, ws)}</button><small>${s.no ? hl(s.no, ws) + ' · ' : ''}${s.q[1]}쪽${s.a ? ' · 해설 ' + s.a[1] + '쪽' : ''}</small></div>${pair(s.i)}</div>`;
+
+// ── 시리즈: data/series.json. 이름·별칭으로 찾으면 모든 권을 순서대로 보여 준다 ──
+const im = (f, k) => `<img src="t/${f}${k ? '-' + k : ''}.webp" alt="" loading="lazy" decoding="async">`;
+const named = (r, nw) => { const j = nw.join(''); return r.n.some(a => j.includes(a) || nw.some(w => w.length > 1 && a.startsWith(w))); };
+function seriesCard(r, vols) {
+  let h = `<section class="ser"><h2>${esc(r.name)} 시리즈 <small>${vols.length === r.vols.length ? '모두 ' + vols.length : r.vols.length + '권 중 ' + vols.length}권</small></h2><div class="list">`;
+  for (const g of new Set(vols.map(v => v.g))) h += `<h3>${esc(g)}</h3><div class="vols">` + vols.filter(v => v.g === g).map(v =>
+    `<div class="vol"><button class="vc" data-v="${v.i}" aria-label="${esc(full(sets[v.i]))} 미리보기">${im(sets[v.i].q[0])}<b>${esc(v.label)}</b></button>${pair(v.i)}</div>`).join('') + '</div>';
+  return h + '</div></section>';
+}
+const shelf = () => `<section><h2>시리즈로 찾기</h2><div class="shelf">${series.map(r => `<button data-r="${esc(r.name)}"><span class="fan">${r.vols.slice(0, 3).map(v => im(sets[v.i].q[0])).join('')}</span><b>${esc(r.name)}</b><small>${r.vols.length}권</small></button>`).join('')}</div></section>`;
 
 function render() {
   const ws = $('q').value.trim().split(/\s+/).filter(Boolean), nw = ws.map(N).filter(Boolean);
@@ -35,9 +46,15 @@ function render() {
   chips($('kinds'), [...new Set(sets.filter(s => !sub || s.s === sub).map(s => s.k))], kind, 'data-k');
   let h = '';
   if (nw.length) {
+    const on = new Set(l.map(s => s.i)); let card = false;
+    for (const r of series) {
+      const v = named(r, nw) ? r.vols.filter(v => on.has(v.i)) : [];
+      if (v.length > 1) { card = true; h += seriesCard(r, v); const x = new Set(v.map(v => v.i)); l = l.filter(s => !x.has(s.i)); }
+    }
     if (l.length) h += `<section><h2>교재 · 시험지 <small>${l.length}세트</small></h2><div class="list">${l.map(s => row(s, ws, true)).join('')}</div></section>`;
-    if (nw.join('').length >= 2) h += problems(nw, ws);
+    if (nw.join('').length >= 2 && !card) h += problems(nw, ws);
   } else {
+    if (!sub && !kind && series.length) h += shelf();
     for (const g of new Set(l.map(s => s.s))) {
       const m = l.filter(s => s.s === g), books = m.filter(s => !isTest(s)), tests = m.filter(isTest);
       h += `<section><h2>${esc(g)} <small>${m.length}세트</small></h2><div class="list">${books.map(s => row(s, ws)).join('')}`;
@@ -53,28 +70,35 @@ function render() {
 function problems(nw, ws) {
   if (!probs) {
     probLoad = probLoad || fetch('data/problems.json').then(r => { if (!r.ok) throw 0; return r.json(); })
-      .then(j => { probs = j.map(p => ({ p, h: N(p.slice(2).join(' ')) })); render(); }).catch(() => { probLoad = null; });
+      .then(j => { probs = j.map(p => ({ p, h: N(p.slice(2, 7).join(' ')) })); render(); }).catch(() => { probLoad = null; });
     return '<p class="state">문제도 찾는 중…</p>';
   }
-  const hit = probs.filter(x => { const s = sets[x.p[0]]; return (!sub || s.s === sub) && (!kind || s.k === kind) && nw.every(w => x.h.includes(w)); });
-  if (!hit.length) return '';
-  return `<section><h2>문제 <small>${hit.length.toLocaleString()}개${hit.length > 60 ? ' 중 앞 60개' : ''}</small></h2><div class="list">` + hit.slice(0, 60).map(({ p }) => {
+  // 낱말마다 문제나 책 이름에 있으면 되고, 적어도 하나는 문제에 있어야 한다('HABIT 이차함수', '중2 연립방정식')
+  const all = probs.filter(x => { const s = sets[x.p[0]]; return (!sub || s.s === sub) && nw.every(w => x.h.includes(w) || s.h.includes(w)) && (nw.every(w => x.h.includes(w)) || nw.some(w => x.h.includes(w) && !s.h.includes(w))); });
+  const by = new Map(); for (const x of all) { const k = sets[x.p[0]].k; by.set(k, (by.get(k) || 0) + 1); }
+  const hit = kind ? all.filter(x => sets[x.p[0]].k === kind) : all;
+  if (!all.length) return '';
+  const pick = by.size > 1 || kind ? `<div class="chips where" role="group" aria-label="어느 교재의 문제인지">${[['', all.length], ...by].map(([k, n]) => `<button class="chip" data-k="${esc(k)}" aria-pressed="${k === kind}">${esc(k || '모든 교재')} ${n.toLocaleString()}</button>`).join('')}</div>` : '';
+  return `<section><h2>문제 <small>${hit.length.toLocaleString()}개</small></h2>${pick}<div class="list">` + hit.slice(0, more).map(({ p }) => {
     const s = sets[p[0]], no = /#(\d+)$/.exec(p[2]);
-    return `<div class="row"><div class="nm">${hl(p[5].replace(/\$/g, ''), ws)}<small>${hl(p[4], ws)} · ${hl(p[3], ws)}<br>${esc(full(s))}${p[1] ? '' : no ? ' ' + +no[1] + '번' : ''}</small></div>${pair(p[0], p[1])}</div>`;
-  }).join('') + '</div></section>';
+    return `<div class="row"><div class="nm">${hl(p[5].replace(/&nbsp;/g, ' ').replace(/\$/g, ''), ws)}<small>${hl(p[4], ws)} · ${hl(p[3], ws)}<br>${esc(full(s))}${p[6] ? ` · ${esc(p[6])} · ${p[7]}쪽` : p[1] ? '' : no ? ' ' + +no[1] + '번' : ''}</small></div>${pair(p[0], p[1])}</div>`;
+  }).join('') + `</div>${hit.length > more ? `<button class="btn more" data-m="1">60개 더 보기 (남은 ${(hit.length - more).toLocaleString()}개)</button>` : ''}</section>`;
 }
 
 // ── 미리보기: 표지와 안쪽 몇 쪽. 그림을 누르면 그 쪽부터 본다 ──
 let pv = null;
 function preview(i) {
-  const s = pv = sets[i], n = full(s);
-  history.pushState({ v: 'p' }, '');
+  if (!pv) history.pushState({ v: 'p' }, '');
+  const s = pv = sets[i], n = full(s), sr = series.find(r => r.vols.some(v => v.i === i));
   $('ptitle').textContent = n;
   $('pinfo').textContent = (s.no ? s.no + ' · ' : '') + `본교재 ${s.q[1]}쪽` + (s.a ? ` · 정답해설 ${s.a[1]}쪽` : '');
   $('pgrid').innerHTML = s.v.map(([w, k]) => { const c = w === 'a' ? '정답해설 ' + k + '쪽' : k === 1 && !isTest(s) && s.q[1] > 20 ? '표지' : k + '쪽';
-    return `<button data-o="${i}" data-w="${w}" data-p="${k}" aria-label="${c}부터 보기"><img src="t/${s[w][0]}-${k}.webp" alt="" decoding="async"><span>${c}</span></button>`; }).join('');
+    return `<button data-o="${i}" data-w="${w}" data-p="${k}" aria-label="${c}부터 보기">${im(s[w][0], k)}<span>${c}</span></button>`; }).join('');
+  $('pser').innerHTML = sr ? `<b>같은 시리즈</b>${sr.vols.map(v => `<button class="chip" data-v="${v.i}" aria-pressed="${v.i === i}">${esc(v.label)}</button>`).join('')}` : '';
+  $('pser').hidden = !sr;
   $('pbtn').innerHTML = pair(i);
   $('preview').hidden = false; $('pgrid').scrollTop = 0; document.body.style.overflow = 'hidden'; $('pclose').focus();
+  const on = $('pser').querySelector('[aria-pressed=true]'); if (on) $('pser').scrollLeft = on.offsetLeft - ($('pser').clientWidth - on.offsetWidth) / 2;
 }
 function closeP() { pv = null; $('preview').hidden = true; $('pgrid').replaceChildren(); document.body.style.overflow = ''; }
 $('pclose').onclick = () => history.back();
@@ -176,10 +200,12 @@ addEventListener('afterprint', () => setTimeout(() => $('printArea').replaceChil
 // ── 누르기 ──
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.v) preview(+t.dataset.v);
+  if (t.dataset.r) { $('q').value = t.dataset.r; more = 60; render(); scrollTo(0, 0); }
+  else if (t.dataset.m) { more += 60; render(); }
+  else if (t.dataset.v) preview(+t.dataset.v);
   else if (t.dataset.o) open(+t.dataset.o, t.dataset.w, +t.dataset.p || 0);
-  else if (t.dataset.s !== undefined) { sub = t.dataset.s; if (kind && !sets.some(s => (!sub || s.s === sub) && s.k === kind)) kind = ''; render(); }
-  else if (t.dataset.k !== undefined) { kind = t.dataset.k; render(); }
+  else if (t.dataset.s !== undefined) { more = 60; sub = t.dataset.s; if (kind && !sets.some(s => (!sub || s.s === sub) && s.k === kind)) kind = ''; render(); }
+  else if (t.dataset.k !== undefined) { more = 60; kind = t.dataset.k; render(); }
   else if (t.parentNode === $('tabs') && t.dataset.w !== which) show(t.dataset.w);
 });
 $('pages').addEventListener('contextmenu', e => e.preventDefault());
@@ -195,9 +221,12 @@ document.addEventListener('keydown', e => {
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); $('vprint').click(); }
 });
 let rt, rw = innerWidth; addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(() => doc && layout(), 250); });
-let tm; $('q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(render, 150); });
+let tm; $('q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { more = 60; render(); }, 150); });
 
-fetch('data/list.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
-  sets = j.map((s, i) => ({ ...s, i, h: N([s.g, s.s, s.k, s.t, s.no, ...s.c].join(' ')) })); render();
+const get = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
+Promise.all([get('data/list.json'), get('data/series.json').catch(() => [])]).then(([j, sr]) => {
+  series = sr.map(r => ({ ...r, n: [r.name, ...r.alias].map(N) }));
+  const al = {}; for (const r of series) for (const v of r.vols) al[v.i] = [r.name, ...r.alias, v.label].join(' ');
+  sets = j.map((s, i) => ({ ...s, i, h: N([s.g, s.s, s.k, s.t, s.no, ...s.c, al[i] || ''].join(' ')) })); render();
 }).catch(() => { $('main').innerHTML = '<p class="state">목록을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 })();
