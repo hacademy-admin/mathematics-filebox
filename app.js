@@ -5,11 +5,35 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = s => String(s).toLowerCase().replace(/[\s_\-·~.,()#$]/g, '');
 const url = f => 'f/' + f[0] + '.pdf';
-let sets = [], series = [], probs = null, probLoad = null, sub = '', kind = '', more = 60;
+let sets = [], series = [], probs = null, probLoad = null, where = '', more = 60;
 
 // ── 목록 ──
-function chips(box, vals, cur, attr) {
-  box.innerHTML = ['', ...vals].map(v => `<button class="chip" ${attr}="${esc(v)}" aria-pressed="${v === cur}">${esc(v || '전체')}</button>`).join('');
+// 고르는 칸 3개: 학년(y) · 과목(m) · 종류(k). 칸 안에서는 '또는', 칸끼리는 '그리고'. 안 고른 칸은 전체
+const YEARS = ['초등', '중등', '고1', '고2', '수능'], ORDER = ['중등 전과정', '공통수학1', '공통수학2', '대수', '미적분Ⅰ', '확률과 통계', '기하', '미적분Ⅱ'];
+const KINDS = ['개념서', '개념과 문제 해부', '유형 연습', 'HABIT 내신 대비', '누적 테스트', '입반 테스트', '수능 대비', '계통도'];
+const BOX = [['y', '학년', '전체'], ['m', '과목', '전체 과목'], ['k', '교재 종류', '전체 종류']], KEY = 'filebox-pick';
+let pick = { y: [], m: [], k: [] }, fold = false;
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) { for (const [b] of BOX) if (Array.isArray(o[b])) pick[b] = o[b]; fold = !!o.fold; } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...pick, fold })); } catch (e) {} };
+const vals = (s, b) => b === 'm' ? s.m : [s[b]];
+const fits = (s, bs) => [...bs].every(b => !pick[b].length || vals(s, b).some(v => pick[b].includes(v)));
+const rank = (o, v) => { const n = o.indexOf(v); return n < 0 ? 99 : n; };
+function picker() {
+  let h = '';
+  BOX.forEach(([b, name, all], n) => {
+    const pool = sets.filter(s => fits(s, 'ymk'.slice(0, n))), cnt = new Map(b === 'y' ? YEARS.map(y => [y, 0]) : []);
+    for (const s of pool) for (const v of vals(s, b)) if (v) cnt.set(v, (cnt.get(v) || 0) + 1);
+    pick[b] = pick[b].filter(v => cnt.has(v)); // 앞 칸을 바꿔 사라진 항목은 저절로 풀린다
+    const list = [...cnt.keys()]; if (b === 'm') list.sort((x, y) => rank(ORDER, x) === rank(ORDER, y) ? 0 : /^[초중]\d/.test(x) ? -1 : /^[초중]\d/.test(y) ? 1 : rank(ORDER, x) - rank(ORDER, y)); if (b === 'k') list.sort((x, y) => rank(KINDS, x) - rank(KINDS, y));
+    const item = (v, label, c, on) => `<label class="it${on ? ' on' : ''}${c ? '' : ' no'}"><input type="checkbox" id="p-${b}-${esc(v)}" data-b="${b}" value="${esc(v)}"${on ? ' checked' : ''}><span>${esc(label)}</span><small>${c}</small></label>`;
+    h += `<fieldset class="box b-${b}"><legend>${'①②③'[n]} ${name} <b>${esc(pick[b].join(', ') || '전체')}</b></legend>${item('', all, pool.length, !pick[b].length)}` +
+      (list.length ? `<div class="its" style="--r:${Math.ceil(list.length / (list.length > 16 ? 3 : list.length > 8 ? 2 : 1))}">${list.map(v => item(v, v, cnt.get(v), pick[b].includes(v))).join('')}</div>` : '<p class="none">아직 없어요</p>') + '</fieldset>';
+  });
+  const at = document.activeElement?.id; $('boxes').innerHTML = h; if (at?.startsWith('p-')) $(at)?.focus();
+  const some = BOX.some(([b]) => pick[b].length);
+  $('boxes').hidden = fold; $('fold').setAttribute('aria-expanded', !fold); $('fold').textContent = fold ? '고르기 펼치기' : '고르기 접기';
+  $('clear').hidden = !some; $('sum').textContent = fold && some ? BOX.map(([b]) => pick[b].join(', ')).filter(Boolean).join(' · ') : '';
+  save();
 }
 function hl(t, ws) {
   if (!ws.length) return esc(t);
@@ -41,9 +65,9 @@ const shelf = () => `<section><h2>시리즈로 찾기</h2><div class="shelf">${s
 
 function render() {
   const ws = $('q').value.trim().split(/\s+/).filter(Boolean), nw = ws.map(N).filter(Boolean);
-  let l = sets.filter(s => (!sub || s.s === sub) && (!kind || s.k === kind) && nw.every(w => s.h.includes(w)));
-  chips($('subs'), [...new Set(sets.map(s => s.s))], sub, 'data-s');
-  chips($('kinds'), [...new Set(sets.filter(s => !sub || s.s === sub).map(s => s.k))], kind, 'data-k');
+  picker(); // 사라진 항목을 먼저 풀고 거른다
+  let l = sets.filter(s => nw.length ? nw.every(w => s.h.includes(w)) : fits(s, 'ymk')); // 검색은 고른 칸과 상관없이 전체에서
+  $('snote').hidden = !nw.length || !BOX.some(([b]) => pick[b].length);
   let h = '';
   if (nw.length) {
     const on = new Set(l.map(s => s.i)); let card = false;
@@ -54,18 +78,19 @@ function render() {
     if (l.length) h += `<section><h2>교재 · 시험지 <small>${l.length}세트</small></h2><div class="list">${l.map(s => row(s, ws, true)).join('')}</div></section>`;
     if (nw.join('').length >= 2 && !card) h += problems(nw, ws);
   } else {
-    if (!sub && !kind && series.length) h += shelf();
+    const some = BOX.some(([b]) => pick[b].length);
+    if (!some && series.length) h += shelf();
     for (const g of new Set(l.map(s => s.s))) {
-      const m = l.filter(s => s.s === g), books = m.filter(s => !isTest(s)), tests = m.filter(isTest);
-      h += `<section><h2>${esc(g)} <small>${m.length}세트</small></h2><div class="list">${books.map(s => row(s, ws)).join('')}`;
-      for (const k of new Set(tests.map(s => s.k))) {
-        const t = tests.filter(s => s.k === k);
-        h += `<details${sub || kind || t.length < 3 ? ' open' : ''}><summary>${esc(k)} <small>${t.length}세트</small></summary>${t.map(s => row(s, ws)).join('')}</details>`;
+      const m = l.filter(s => s.s === g);
+      h += `<section><h2>${esc(g)} <small>${m.length}세트</small></h2><div class="list">`;
+      for (const k of [...new Set(m.map(s => s.k))].sort((x, y) => rank(KINDS, x) - rank(KINDS, y))) {
+        const t = m.filter(s => s.k === k);
+        h += `<details${some || !isTest(t[0]) || t.length < 3 ? ' open' : ''}><summary>${esc(k)} <small>${t.length}세트</small></summary>${t.map(s => row(s, ws)).join('')}</details>`;
       }
       h += '</div></section>';
     }
   }
-  $('main').innerHTML = h || '<p class="state">찾는 교재가 없어요. 검색어를 줄이거나 위에서 ‘전체’를 눌러 보세요.</p>';
+  $('main').innerHTML = h || `<p class="state">${nw.length ? '찾는 교재가 없어요. 검색어를 줄여 보세요.' : '아직 없어요'}</p>`;
 }
 function problems(nw, ws) {
   if (!probs) {
@@ -74,12 +99,13 @@ function problems(nw, ws) {
     return '<p class="state">문제도 찾는 중…</p>';
   }
   // 낱말마다 문제나 책 이름에 있으면 되고, 적어도 하나는 문제에 있어야 한다('HABIT 이차함수', '중2 연립방정식')
-  const all = probs.filter(x => { const s = sets[x.p[0]]; return (!sub || s.s === sub) && nw.every(w => x.h.includes(w) || s.h.includes(w)) && (nw.every(w => x.h.includes(w)) || nw.some(w => x.h.includes(w) && !s.h.includes(w))); });
+  const all = probs.filter(x => { const s = sets[x.p[0]]; return nw.every(w => x.h.includes(w) || s.h.includes(w)) && (nw.every(w => x.h.includes(w)) || nw.some(w => x.h.includes(w) && !s.h.includes(w))); });
   const by = new Map(); for (const x of all) { const k = sets[x.p[0]].k; by.set(k, (by.get(k) || 0) + 1); }
-  const hit = kind ? all.filter(x => sets[x.p[0]].k === kind) : all;
+  if (where && !by.has(where)) where = '';
+  const hit = where ? all.filter(x => sets[x.p[0]].k === where) : all;
   if (!all.length) return '';
-  const pick = by.size > 1 || kind ? `<div class="chips where" role="group" aria-label="어느 교재의 문제인지">${[['', all.length], ...by].map(([k, n]) => `<button class="chip" data-k="${esc(k)}" aria-pressed="${k === kind}">${esc(k || '모든 교재')} ${n.toLocaleString()}</button>`).join('')}</div>` : '';
-  return `<section><h2>문제 <small>${hit.length.toLocaleString()}개</small></h2>${pick}<div class="list">` + hit.slice(0, more).map(({ p }) => {
+  const from = by.size > 1 ? `<div class="chips where" role="group" aria-label="어느 교재의 문제인지">${[['', all.length], ...by].map(([k, n]) => `<button class="chip" data-k="${esc(k)}" aria-pressed="${k === where}">${esc(k || '모든 교재')} ${n.toLocaleString()}</button>`).join('')}</div>` : '';
+  return `<section><h2>문제 <small>${hit.length.toLocaleString()}개</small></h2>${from}<div class="list">` + hit.slice(0, more).map(({ p }) => {
     const s = sets[p[0]], no = /#(\d+)$/.exec(p[2]);
     return `<div class="row"><div class="nm">${hl(p[5].replace(/&nbsp;/g, ' ').replace(/\$/g, ''), ws)}<small>${hl(p[4], ws)} · ${hl(p[3], ws)}<br>${esc(full(s))}${p[6] ? ` · ${esc(p[6])} · ${p[7]}쪽` : p[1] ? '' : no ? ' ' + +no[1] + '번' : ''}</small></div>${pair(p[0], p[1])}</div>`;
   }).join('') + `</div>${hit.length > more ? `<button class="btn more" data-m="1">60개 더 보기 (남은 ${(hit.length - more).toLocaleString()}개)</button>` : ''}</section>`;
@@ -204,10 +230,16 @@ document.addEventListener('click', e => {
   else if (t.dataset.m) { more += 60; render(); }
   else if (t.dataset.v) preview(+t.dataset.v);
   else if (t.dataset.o) open(+t.dataset.o, t.dataset.w, +t.dataset.p || 0);
-  else if (t.dataset.s !== undefined) { more = 60; sub = t.dataset.s; if (kind && !sets.some(s => (!sub || s.s === sub) && s.k === kind)) kind = ''; render(); }
-  else if (t.dataset.k !== undefined) { more = 60; kind = t.dataset.k; render(); }
+  else if (t.dataset.k !== undefined) { more = 60; where = t.dataset.k; render(); }
   else if (t.parentNode === $('tabs') && t.dataset.w !== which) show(t.dataset.w);
 });
+$('boxes').addEventListener('change', e => {
+  const { b } = e.target.dataset, v = e.target.value; if (!b) return;
+  pick[b] = !v ? [] : pick[b].includes(v) ? pick[b].filter(x => x !== v) : [...pick[b], v];
+  $('q').value = ''; render();
+});
+$('fold').onclick = () => { fold = !fold; picker(); };
+$('clear').onclick = () => { pick = { y: [], m: [], k: [] }; render(); };
 $('pages').addEventListener('contextmenu', e => e.preventDefault());
 $('vclose').onclick = () => history.back();
 addEventListener('popstate', e => { close(); if (pv && e.state?.v !== 'p') closeP(); });
@@ -221,7 +253,7 @@ document.addEventListener('keydown', e => {
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); $('vprint').click(); }
 });
 let rt, rw = innerWidth; addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(() => doc && layout(), 250); });
-let tm; $('q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { more = 60; render(); }, 150); });
+let tm; $('q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { more = 60; where = ''; render(); }, 150); });
 
 const get = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
 Promise.all([get('data/list.json'), get('data/series.json').catch(() => [])]).then(([j, sr]) => {

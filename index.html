@@ -19,8 +19,9 @@
 </header>
 <div class="find">
   <input id="q" type="search" placeholder="찾기: HABIT 중2, 공통수학1 나머지정리, M10180" autocomplete="off" aria-label="교재·시험지·문제 찾기">
-  <div class="chips" id="subs" role="group" aria-label="학년·과목"></div>
-  <div class="chips kinds" id="kinds" role="group" aria-label="교재 종류"></div>
+  <div class="pbar"><button id="fold" aria-expanded="true" aria-controls="boxes">고르기 접기</button><button id="clear" hidden>모두 풀기</button><span id="sum"></span></div>
+  <p id="snote" hidden>검색은 고른 칸과 상관없이 전체에서 찾아요.</p>
+  <div id="boxes"></div>
 </div>
 <main id="main"><p class="state">교재 목록을 불러오는 중…</p></main>
 
