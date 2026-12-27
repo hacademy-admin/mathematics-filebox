@@ -42,10 +42,11 @@ function hl(t, ws) {
   for (const m of t.matchAll(re)) { if (!m[0]) continue; out += esc(t.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>'; last = m.index + m[0].length; }
   return out + esc(t.slice(last));
 }
+const DOWN = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>';
 function pair(i, page) {
-  const s = sets[i], p = page ? ` data-p="${page}"` : '', n = esc(full(s));
-  return s.a ? `<div class="pair"><button data-o="${i}" data-w="q"${p} aria-label="${n} 본교재">본교재</button><button data-o="${i}" data-w="a" aria-label="${n} 정답해설">정답해설</button></div>`
-             : `<div class="pair one"><button data-o="${i}" data-w="q" aria-label="${n} 보기">보기</button></div>`;
+  const s = sets[i], n = esc(full(s)), one = !s.a;
+  const cell = (w, t, p) => `<button class="${w}" data-o="${i}" data-w="${w}"${p ? ` data-p="${p}"` : ''} aria-label="${n} ${t}">${t}</button><a class="${w}" href="${url(s[w])}" download="${esc(s[w][3])}" aria-label="${n} ${t} 내려받기" title="${t} 내려받기">${DOWN}</a>`;
+  return `<div class="pair${one ? ' one' : ''}">${cell('q', one ? '보기' : '본교재', page)}${one ? '' : cell('a', '정답해설')}</div>`;
 }
 const cover = s => `<button class="cv" data-v="${s.i}" tabindex="-1" aria-hidden="true">${im(s.q[0])}</button>`;
 const isTest = s => s.k.endsWith('테스트');
@@ -148,7 +149,7 @@ async function show(w, page) {
   if (doc) { pos[which] = box.scrollTop / (box.scrollHeight || 1); doc.destroy(); doc = null; }
   io && io.disconnect(); which = w; $('range').hidden = true;
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.w === w);
-  $('vinfo').textContent = f[1] + '쪽'; box.replaceChildren(msg('불러오는 중…'));
+  $('vinfo').textContent = f[1] + '쪽'; $('vdown').href = url(f); $('vdown').download = f[3]; box.replaceChildren(msg('불러오는 중…'));
   try {
     const d = await lib.getDocument({ url: url(f), cMapUrl: 'lib/cmaps/', cMapPacked: true, standardFontDataUrl: 'lib/standard_fonts/', isEvalSupported: false }).promise;
     if (my !== seq) { d.destroy(); return; }
