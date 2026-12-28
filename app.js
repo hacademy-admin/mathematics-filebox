@@ -96,7 +96,7 @@ function render() {
 }
 function problems(nw, ws) {
   if (!probs) {
-    probLoad = probLoad || fetch('data/problems.json').then(r => { if (!r.ok) throw 0; return r.json(); })
+    probLoad = probLoad || fetch('data/problems.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); })
       .then(j => { probs = j.map(p => ({ p, h: N(p.slice(2, 7).join(' ')) })); render(); }).catch(() => { probLoad = null; });
     return '<p class="state">문제도 찾는 중…</p>';
   }
@@ -145,7 +145,7 @@ function open(i, w, page) {
   $('vtitle').textContent = full(cur); $('tabs').hidden = !cur.a;
   show(w, page);
 }
-async function show(w, page) {
+async function show(w, page, again) {
   const my = ++seq, box = $('pages'), f = cur[w];
   if (doc) { pos[which] = box.scrollTop / (box.scrollHeight || 1); doc.destroy(); doc = null; }
   io && io.disconnect(); which = w; $('range').hidden = true;
@@ -158,7 +158,17 @@ async function show(w, page) {
     doc = d; ratio = v.height / v.width; layout();
     if (page) box.children[page - 1]?.scrollIntoView(); else box.scrollTop = (pos[w] || 0) * box.scrollHeight;
     box.focus({ preventScroll: true });
-  } catch (e) { if (my === seq) box.replaceChildren(msg('열지 못했어요. 인터넷 연결을 보고 다시 눌러 주세요.')); }
+  } catch (e) {
+    // 켜 둔 사이 새 판이 올라와 옛 파일이 없으면, 목록을 새로 받아 같은 책을 한 번 더 연다
+    if (my === seq && !again && e?.name === 'MissingPDFException') {
+      const name = cur.q[3];
+      try { await load(); } catch (_) {}
+      if (my !== seq) return;
+      const s = sets.find(x => x.q[3] === name);
+      if (s?.[w]) { cur = s; if (pv) preview(s.i); show(w, page, true); return; }
+    }
+    if (my === seq) box.replaceChildren(msg('열지 못했어요. 인터넷 연결을 보고 다시 눌러 주세요.'));
+  }
 }
 function layout() {
   const box = $('pages'), keep = box.scrollTop / (box.scrollHeight || 1), d = doc;
@@ -257,10 +267,11 @@ document.addEventListener('keydown', e => {
 let rt, rw = innerWidth; addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(() => doc && layout(), 250); });
 let tm; $('q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { more = 60; where = ''; render(); }, 150); });
 
-const get = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
-Promise.all([get('data/list.json'), get('data/series.json').catch(() => [])]).then(([j, sr]) => {
+const get = f => fetch(f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); });
+const load = () => Promise.all([get('data/list.json'), get('data/series.json').catch(() => [])]).then(([j, sr]) => {
   series = sr.map(r => ({ ...r, n: [r.name, ...r.alias].map(N) }));
   const al = {}; for (const r of series) for (const v of r.vols) al[v.i] = [r.name, ...r.alias, v.label].join(' ');
-  sets = j.map((s, i) => ({ ...s, i, h: N([s.g, s.s, s.k, s.t, s.no, ...s.c, al[i] || ''].join(' ')) })); render();
-}).catch(() => { $('main').innerHTML = '<p class="state">목록을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
+  sets = j.map((s, i) => ({ ...s, i, h: N([s.g, s.s, s.k, s.t, s.no, ...s.c, al[i] || ''].join(' ')) })); probs = probLoad = null; render();
+});
+load().catch(() => { $('main').innerHTML = '<p class="state">목록을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 })();
