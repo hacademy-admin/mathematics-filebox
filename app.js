@@ -67,8 +67,9 @@ const shelf = () => `<section><h2>시리즈로 찾기</h2><div class="shelf">${s
 function render() {
   const ws = $('q').value.trim().split(/\s+/).filter(Boolean), nw = ws.map(N).filter(Boolean);
   picker(); // 사라진 항목을 먼저 풀고 거른다
-  let l = sets.filter(s => nw.length ? nw.every(w => s.h.includes(w)) : fits(s, 'ymk')); // 검색은 고른 칸과 상관없이 전체에서
-  $('snote').hidden = !nw.length || !BOX.some(([b]) => pick[b].length);
+  let l = sets.filter(s => fits(s, 'ymk') && nw.every(w => s.h.includes(w))); // 검색도 고른 칸 안에서만
+  const picked = BOX.map(([b]) => pick[b].join(', ')).filter(Boolean).join(' · ');
+  $('snote').hidden = !nw.length || !picked; $('swhere').textContent = picked;
   let h = '';
   if (nw.length) {
     const on = new Set(l.map(s => s.i)); let card = false;
@@ -91,7 +92,7 @@ function render() {
       h += '</div></section>';
     }
   }
-  $('main').innerHTML = h || `<p class="state">${nw.length ? '찾는 교재가 없어요. 검색어를 줄여 보세요.' : '아직 없어요'}</p>`;
+  $('main').innerHTML = h || `<p class="state">${nw.length ? picked ? '고른 칸 안에는 없어요. 위의 ‘전체에서 찾기’를 눌러 보세요.' : '찾는 교재가 없어요. 검색어를 줄여 보세요.' : '아직 없어요'}</p>`;
 }
 function problems(nw, ws) {
   if (!probs) {
@@ -100,7 +101,7 @@ function problems(nw, ws) {
     return '<p class="state">문제도 찾는 중…</p>';
   }
   // 낱말마다 문제나 책 이름에 있으면 되고, 적어도 하나는 문제에 있어야 한다('HABIT 이차함수', '중2 연립방정식')
-  const all = probs.filter(x => { const s = sets[x.p[0]]; return nw.every(w => x.h.includes(w) || s.h.includes(w)) && (nw.every(w => x.h.includes(w)) || nw.some(w => x.h.includes(w) && !s.h.includes(w))); });
+  const all = probs.filter(x => { const s = sets[x.p[0]]; return fits(s, 'ymk') && nw.every(w => x.h.includes(w) || s.h.includes(w)) && (nw.every(w => x.h.includes(w)) || nw.some(w => x.h.includes(w) && !s.h.includes(w))); });
   const by = new Map(); for (const x of all) { const k = sets[x.p[0]].k; by.set(k, (by.get(k) || 0) + 1); }
   if (where && !by.has(where)) where = '';
   const hit = where ? all.filter(x => sets[x.p[0]].k === where) : all;
@@ -237,10 +238,10 @@ document.addEventListener('click', e => {
 $('boxes').addEventListener('change', e => {
   const { b } = e.target.dataset, v = e.target.value; if (!b) return;
   pick[b] = !v ? [] : pick[b].includes(v) ? pick[b].filter(x => x !== v) : [...pick[b], v];
-  $('q').value = ''; render();
+  more = 60; where = ''; render();
 });
 $('fold').onclick = () => { fold = !fold; picker(); };
-$('clear').onclick = () => { pick = { y: [], m: [], k: [] }; render(); };
+$('clear').onclick = $('sall').onclick = () => { pick = { y: [], m: [], k: [] }; render(); };
 $('pages').addEventListener('contextmenu', e => e.preventDefault());
 $('vclose').onclick = () => history.back();
 addEventListener('popstate', e => { close(); if (pv && e.state?.v !== 'p') closeP(); });

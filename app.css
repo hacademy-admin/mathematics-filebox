@@ -108,7 +108,9 @@ a.btn{display:grid;place-items:center;text-decoration:none;color:inherit}
 #fold[aria-expanded=true]::before{transform:rotate(45deg);vertical-align:4px}
 #clear{color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 #sum{font-size:14px;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#snote{margin:0 0 6px;font-size:13.5px;color:var(--mute)}
+#snote{margin:0 0 6px;font-size:14px;color:var(--mute)}
+#snote b{color:var(--navy)}
+#snote button{min-height:40px;border:0;background:none;padding:0 6px;color:var(--navy);text-decoration:underline;text-underline-offset:3px}
 #boxes{display:grid;grid-template-columns:190px minmax(0,1fr) 312px;gap:12px;align-items:stretch;padding-top:4px}
 .box{margin:0;padding:2px 7px 8px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .box legend{max-width:100%;margin-left:6px;padding:0 6px;font-size:14px;color:var(--mute);background:linear-gradient(var(--bg) 50%,#fff 50%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
