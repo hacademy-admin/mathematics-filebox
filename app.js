@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = s => String(s).toLowerCase().replace(/[\s_\-·~.,()#$]/g, '');
 const url = f => 'f/' + f[0] + '.pdf';
+const REC = 'https://claude.ai/artifact/RbcNJsRLhLW5U8m4Q868qS'; // 출제 기록장(기록은 이 공개 사이트에 두지 않는다). 주소 끝 #번호 = 그 시험지의 기록 창
 let sets = [], series = [], probs = null, probLoad = null, where = '', more = 60;
 
 // ── 목록 ──
@@ -50,8 +51,9 @@ function pair(i, page) {
 }
 const cover = s => `<button class="cv" data-v="${s.i}" tabindex="-1" aria-hidden="true">${im(s.q[0])}</button>`;
 const isTest = s => s.k.endsWith('테스트');
+const rec = s => isTest(s) && /^M\d{5}$/.test(s.no) ? `<a class="rec" href="${REC}#${s.no}" target="_blank" rel="noopener" aria-label="${esc(full(s))} 출제 기록하기">출제 기록</a>` : '';
 const full = s => isTest(s) ? `${s.t.startsWith(s.s) || s.t.startsWith('전과정') && s.s.endsWith('전과정') ? '' : s.s + ' '}${s.t.startsWith('전과정') ? s.s + s.t.slice(3) : s.t} ${s.k}` : s.t;
-const row = (s, ws, long) => `<div class="row${isTest(s) ? '' : ' bk'}">${cover(s)}<div class="nm"><button class="tt" data-v="${s.i}" aria-label="${esc(full(s))} 미리보기">${hl(long ? full(s) : s.t, ws)}</button><small>${s.no ? hl(s.no, ws) + ' · ' : ''}${s.q[1]}쪽${s.a ? ' · 해설 ' + s.a[1] + '쪽' : ''}</small></div>${pair(s.i)}</div>`;
+const row = (s, ws, long) => `<div class="row${isTest(s) ? '' : ' bk'}">${cover(s)}<div class="nm"><button class="tt" data-v="${s.i}" aria-label="${esc(full(s))} 미리보기">${hl(long ? full(s) : s.t, ws)}</button><small>${s.no ? hl(s.no, ws) + ' · ' : ''}${s.q[1]}쪽${s.a ? ' · 해설 ' + s.a[1] + '쪽' : ''}</small></div>${rec(s)}${pair(s.i)}</div>`;
 
 // ── 시리즈: data/series.json. 이름·별칭으로 찾으면 모든 권을 순서대로 보여 준다 ──
 const im = (f, k) => `<img src="t/${f}${k ? '-' + k : ''}.webp" alt="" loading="lazy" decoding="async">`;
@@ -124,7 +126,7 @@ function preview(i) {
     return `<button data-o="${i}" data-w="${w}" data-p="${k}" aria-label="${c}부터 보기">${im(s[w][0], k)}<span>${c}</span></button>`; }).join('');
   $('pser').innerHTML = sr ? `<b>같은 시리즈</b>${sr.vols.map(v => `<button class="chip" data-v="${v.i}" aria-pressed="${v.i === i}">${esc(v.label)}</button>`).join('')}` : '';
   $('pser').hidden = !sr;
-  $('pbtn').innerHTML = pair(i);
+  $('pbtn').innerHTML = pair(i) + rec(s);
   $('preview').hidden = false; $('pgrid').scrollTop = 0; document.body.style.overflow = 'hidden'; $('pclose').focus();
   const on = $('pser').querySelector('[aria-pressed=true]'); if (on) $('pser').scrollLeft = on.offsetLeft - ($('pser').clientWidth - on.offsetWidth) / 2;
 }

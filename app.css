@@ -56,6 +56,9 @@ h2 small{font-size:13px;font-weight:400;color:var(--mute)}
 .pair button:hover,.pair a:hover{background:var(--navy);color:#fff}
 .pair :focus-visible{outline-offset:-3px}
 .pair.one{grid-template-columns:110px 42px}
+.rec{flex:none;display:grid;place-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy);font-size:14.5px;font-weight:600;text-decoration:none}
+.rec:hover{background:var(--navy);color:#fff}
+#pbtn .rec{margin-top:8px}
 details>summary{list-style:none;cursor:pointer;padding:13px 16px;border-top:1px solid var(--line);font-weight:600;color:var(--navy);display:flex;gap:8px;align-items:center}
 details:first-child>summary{border-top:0}
 summary::-webkit-details-marker{display:none}
@@ -147,6 +150,7 @@ a.btn{display:grid;place-items:center;text-decoration:none;color:inherit}
   #pgrid{grid-template-columns:1fr 1fr;gap:12px;padding:12px}
   .nm{font-size:15px}
   .row{flex-wrap:wrap}.row>.nm{flex:1 1 60%}
+  .row>.nm:has(+.rec){flex-basis:40%}
   .row>.pair{flex:1 1 100%;grid-template-columns:1fr 48px 1fr 48px}.row>.pair.one{grid-template-columns:1fr 48px}
   .pair button,.pair a{min-height:44px;font-size:14px}
   .vbar{flex-wrap:wrap}.vbar .vt{flex:1 1 80px}.vbar .btn{padding:0 11px}.zm .btn{padding:0}.lbl{display:none}
