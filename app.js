@@ -5,7 +5,6 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const N = s => String(s).toLowerCase().replace(/[\s_\-·~.,()#$]/g, '');
 const url = f => 'f/' + f[0] + '.pdf';
-const REC = 'https://claude.ai/artifact/RbcNJsRLhLW5U8m4Q868qS'; // 출제 기록장(기록은 이 공개 사이트에 두지 않는다). 주소 끝 #번호 = 그 시험지의 기록 창
 let sets = [], series = [], probs = null, probLoad = null, where = '', more = 60;
 
 // ── 목록 ──
@@ -44,6 +43,9 @@ function hl(t, ws) {
   return out + esc(t.slice(last));
 }
 const DOWN = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>';
+// 출제 기록에 들어와 있는 기기에서만, 시험지 줄에 몇 번 냈는지 함께 보여 준다(기록은 rec-api.js 가 구글 시트에서 읽는다)
+let given = new Map();
+const gave = s => { const L = given.get(s.no); if (!L) return ''; const r = L[0], [, m, d] = r.date.split('-'); return `<br><b>${L.length}번 출제</b> · 최근 ${+m}월 ${+d}일 ${esc(r.kind === 'class' ? r.clsName : (r.names || []).join(', '))}`; };
 function pair(i, page) {
   const s = sets[i], n = esc(full(s)), one = !s.a;
   const cell = (w, t, p) => `<button class="${w}" data-o="${i}" data-w="${w}"${p ? ` data-p="${p}"` : ''} aria-label="${n} ${t}">${t}</button><a class="${w}" href="${url(s[w])}" download="${esc(s[w][3])}" aria-label="${n} ${t} 내려받기" title="${t} 내려받기">${DOWN}</a>`;
@@ -51,9 +53,9 @@ function pair(i, page) {
 }
 const cover = s => `<button class="cv" data-v="${s.i}" tabindex="-1" aria-hidden="true">${im(s.q[0])}</button>`;
 const isTest = s => s.k.endsWith('테스트');
-const rec = s => isTest(s) && /^M\d{5}$/.test(s.no) ? `<a class="rec" href="${REC}#${s.no}" target="_blank" rel="noopener" aria-label="${esc(full(s))} 출제 기록하기">출제 기록</a>` : '';
+const rec = s => isTest(s) && /^M\d{5}$/.test(s.no) ? `<a class="rec" href="record.html#${s.no}" aria-label="${esc(full(s))} 출제 기록하기">출제 기록</a>` : '';
 const full = s => isTest(s) ? `${s.t.startsWith(s.s) || s.t.startsWith('전과정') && s.s.endsWith('전과정') ? '' : s.s + ' '}${s.t.startsWith('전과정') ? s.s + s.t.slice(3) : s.t} ${s.k}` : s.t;
-const row = (s, ws, long) => `<div class="row${isTest(s) ? '' : ' bk'}">${cover(s)}<div class="nm"><button class="tt" data-v="${s.i}" aria-label="${esc(full(s))} 미리보기">${hl(long ? full(s) : s.t, ws)}</button><small>${s.no ? hl(s.no, ws) + ' · ' : ''}${s.q[1]}쪽${s.a ? ' · 해설 ' + s.a[1] + '쪽' : ''}</small></div>${rec(s)}${pair(s.i)}</div>`;
+const row = (s, ws, long) => `<div class="row${isTest(s) ? '' : ' bk'}">${cover(s)}<div class="nm"><button class="tt" data-v="${s.i}" aria-label="${esc(full(s))} 미리보기">${hl(long ? full(s) : s.t, ws)}</button><small>${s.no ? hl(s.no, ws) + ' · ' : ''}${s.q[1]}쪽${s.a ? ' · 해설 ' + s.a[1] + '쪽' : ''}${gave(s)}</small></div>${rec(s)}${pair(s.i)}</div>`;
 
 // ── 시리즈: data/series.json. 이름·별칭으로 찾으면 모든 권을 순서대로 보여 준다 ──
 const im = (f, k) => `<img src="t/${f}${k ? '-' + k : ''}.webp" alt="" loading="lazy" decoding="async">`;
@@ -275,5 +277,7 @@ const load = () => Promise.all([get('data/list.json'), get('data/series.json').c
   const al = {}; for (const r of series) for (const v of r.vols) al[v.i] = [r.name, ...r.alias, v.label].join(' ');
   sets = j.map((s, i) => ({ ...s, i, h: N([s.g, s.s, s.k, s.t, s.no, ...s.c, al[i] || ''].join(' ')) })); probs = probLoad = null; render();
 });
+REC.sub(d => { given = new Map(); for (const r of [...d.records].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))) given.set(r.test, [...(given.get(r.test) || []), r]); if (sets.length) render(); });
+if (REC.on) REC.refresh().catch(() => {});
 load().catch(() => { $('main').innerHTML = '<p class="state">목록을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 })();

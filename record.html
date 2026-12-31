@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수학 테스트 출제 기록</title>
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon.png">
+<style>
+/* 교재 파일함(mathematics-filebox)과 같은 색·글꼴·카드 모양을 씁니다. */
+:root{color-scheme:light;--bg:light-dark(#f3f5f9,#121419);--card:light-dark(#fff,#1b1e25);--ink:light-dark(#1b1f2a,#eceef3);--mute:light-dark(#5f6675,#9aa1b0);--line:light-dark(#dde2eb,#2c313b);--navy:light-dark(#182f67,#9fb4ec);--navyb:light-dark(#182f67,#2b4a96);--soft:light-dark(#e3eaf8,#243152);--red:light-dark(#b3361f,#f08c78);--warn:light-dark(#fff1cc,#43370f)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.wrap{max-width:960px;margin:auto;padding:0 max(4vw,16px) 90px}
+h1{font-size:clamp(26px,4.4vw,34px);line-height:1.2;margin:clamp(20px,4vw,36px) 0 14px;color:var(--navy)}
+h2{font-size:19px;margin:24px 0 8px}
+h2 small{font-size:14px;font-weight:400;color:var(--mute)}
+nav{display:flex;border-bottom:1px solid var(--line);margin-bottom:16px}
+nav button{border:0;background:none;padding:10px 14px;min-height:46px;color:var(--mute);border-bottom:3px solid transparent}
+nav button[aria-current]{color:var(--navy);font-weight:700;border-color:var(--navy)}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.search{border:2px solid var(--navyb);border-radius:12px;padding:12px 16px}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:500;white-space:nowrap}
+.pri{background:var(--navyb);border-color:var(--navyb);color:#fff;font-weight:700}
+.btn{flex:none}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:13px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row b{font-weight:700}
+.meta{color:var(--mute);font-size:14px}
+.meta a,.lnk{color:var(--navy);text-decoration:underline;text-underline-offset:3px}
+.lnk{border:0;background:none;padding:8px 0;min-height:40px;font-size:14px}
+.lnk.del{color:var(--red)}
+.meta a{padding:8px 0;margin-right:10px}
+.time{font-weight:700;color:var(--navy);margin-right:8px;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;background:var(--soft);color:var(--navy);border-radius:6px;padding:0 7px;font-size:13px;font-weight:700;margin-left:6px}
+.state{padding:26px 16px;color:var(--mute);text-align:center}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:16px 0 8px;flex-wrap:wrap}
+.note{background:var(--warn);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:15px}
+.stu{display:flex;flex-wrap:wrap;gap:6px}
+.stu label,.stu span{display:inline-flex;gap:7px;align-items:center;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:15px}
+.stu label{cursor:pointer}
+.stu label:has(:checked){background:var(--soft);border-color:var(--navy);color:var(--navy);font-weight:700}
+.stu input{width:18px;height:18px;min-height:0;margin:0;accent-color:#182f67;padding:0}
+.stu span button{border:0;background:none;color:var(--mute);min-height:40px;padding:0 4px;margin-right:-8px;font-size:14px;text-decoration:underline}
+details.cls summary{padding:13px 16px;cursor:pointer;font-weight:700}
+details.cls{border-top:1px solid var(--line)}details.cls:first-child{border-top:0}
+details.cls summary small{font-weight:400;color:var(--mute);font-size:14px;margin-left:6px}
+.in{padding:0 16px 16px}
+.add{display:flex;gap:8px;margin-top:10px;max-width:460px}
+dialog{width:min(560px,100%);max-height:92dvh;border:0;border-radius:16px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+dialog form{padding:20px;display:grid;gap:14px}
+dialog h2{margin:0;color:var(--navy);font-size:21px;line-height:1.35}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.f{display:grid;gap:4px;font-size:15px}.f>span,legend{font-weight:700;font-size:14px}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{padding:0;margin-bottom:4px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--navyb);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;min-height:44px}
+.seg [aria-pressed=true]{background:var(--navyb);color:#fff;font-weight:700}
+.pick{max-height:250px;overflow:auto}
+.err{color:var(--red);font-weight:500;margin:0}
+.foot{display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:var(--card);padding:12px 0 16px;margin-bottom:-20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 18px;display:flex;gap:10px;align-items:center;min-height:52px;width:max-content;max-width:94vw;z-index:9}
+#toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 10px;white-space:nowrap}
+@media(max-width:560px){.row.t{grid-template-columns:minmax(0,1fr)}.row.t .btn{width:100%}nav button{flex:1;padding:10px 4px}
+dialog{margin:auto 0 0;border-radius:16px 16px 0 0;max-width:100%;width:100%}}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:clamp(16px,3vw,28px) 0 10px}.top h1{margin:0}
+.top>a{color:var(--navy);width:100%}
+#login{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:420px;display:grid;gap:14px}
+.act{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;justify-content:flex-end}
+#slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-height:46dvh;overflow:auto;padding:2px}
+#slist label{display:grid;grid-template-columns:minmax(0,1fr) 78px auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+#slist input{text-align:right;padding:6px 8px}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,1fr)}.act{justify-content:flex-start}#slist{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><a href="index.html">← 교재 파일함</a><h1>수학 테스트 출제 기록</h1></header>
+  <form id="login" hidden>
+    <label class="f"><span>내 이름</span><input id="lwhoami" maxlength="20" autocomplete="off"></label>
+    <label class="f"><span>비밀번호</span><input id="lpw" type="password" autocomplete="current-password"></label>
+    <p class="err" id="lerr" role="alert"></p>
+    <button class="btn pri" id="lgo">들어가기</button>
+  </form>
+  <div id="app" hidden>
+  <nav aria-label="화면">
+    <button data-tab="tests">테스트 목록</button><button data-tab="log">출제 기록</button><button data-tab="classes">반·학생</button>
+  </nav>
+  <p class="note" id="conn" role="status">저장된 기록을 불러오는 중입니다.</p>
+
+  <section id="tests">
+    <input class="search" id="tq" type="search" placeholder="중2 연립, 미적분Ⅰ 중상, M10153" aria-label="테스트 찾기">
+    <div class="tools"><select id="tsubj" aria-label="과목"></select><select id="tkind" aria-label="난이도"></select></div>
+    <div class="bar"><span class="meta" id="tcount"></span><button class="btn" id="tadd">목록에 없는 테스트 추가</button></div>
+    <div class="list" id="tlist"></div>
+  </section>
+
+  <section id="log" hidden>
+    <input class="search" id="lq" type="search" placeholder="테스트, 반, 학생, 메모로 찾기" aria-label="기록 찾기">
+    <div class="tools"><select id="lwho" aria-label="반이나 학생"></select><select id="lper" aria-label="기간"><option value="">전체 기간</option><option value="7">최근 7일</option><option value="30">최근 30일</option><option value="next">앞으로 낼 것</option></select></div>
+    <div class="bar"><span class="meta" id="lcount"></span><button class="btn pri" id="ladd">출제 기록하기</button></div>
+    <div id="llist"></div>
+  </section>
+
+  <section id="classes" hidden>
+    <form class="add" id="cform"><input id="cname" placeholder="새 반 이름" aria-label="새 반 이름" maxlength="60"><button class="btn">반 추가</button></form>
+    <p class="meta">여기서 학생을 빼도 지난 출제 기록에는 출결번호가 남습니다.</p>
+    <div class="list" id="clist"></div>
+  </section>
+  <p class="meta"><span id="me"></span> <button class="lnk" id="out">나가기</button></p>
+  </div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate>
+  <h2 id="dt">출제 기록하기</h2>
+  <label class="f" id="dtestbox"><span>테스트</span><select id="dtest"></select></label>
+  <label class="f" id="dnamebox"><span>테스트 이름</span><input id="dname" maxlength="100"></label>
+  <div class="two"><label class="f"><span>날짜</span><input id="ddate" type="date"></label><label class="f"><span>시각</span><input id="dtime" type="time"></label></div>
+  <fieldset><legend>누구에게</legend>
+    <div class="seg"><button type="button" data-kind="class">반</button><button type="button" data-kind="student">학생</button></div>
+    <select id="dcls" aria-label="반"></select>
+    <input id="dsq" type="search" placeholder="출결번호로 찾기" aria-label="학생 찾기">
+    <p class="meta" id="dhint" style="margin:0"></p>
+    <div class="stu pick" id="dstu"></div>
+    <div class="add" id="dnewbox" style="margin:0"><input id="dnew" placeholder="목록에 없는 출결번호" aria-label="새 출결번호" maxlength="20"><button type="button" class="btn" id="dnewb">추가</button></div>
+  </fieldset>
+  <p class="note" id="ddup" style="margin:0" role="status"></p>
+  <label class="f"><span>메모 (선택)</span><input id="dmemo" maxlength="200"></label>
+  <p class="err" id="derr" role="alert"></p>
+  <div class="foot"><button type="button" class="btn" id="dcancel">취소</button><button class="btn pri" id="dsave">저장</button></div>
+</form></dialog>
+
+<dialog id="sdlg" aria-labelledby="st"><form id="sform" novalidate>
+  <h2 id="st">점수 입력</h2>
+  <p class="meta" id="sinfo" style="margin:0"></p>
+  <div id="slist"></div>
+  <div class="add" style="margin:0"><input id="snew" placeholder="빠진 출결번호" aria-label="빠진 출결번호" maxlength="20"><button type="button" class="btn" id="snewb">추가</button></div>
+  <p class="err" id="serr" role="alert"></p>
+  <div class="foot"><span class="meta" id="ssum" style="margin:auto auto auto 0" role="status"></span><button type="button" class="btn" id="scancel">취소</button><button class="btn pri" id="ssave">저장</button></div>
+</form></dialog>
+
+<dialog id="tdlg" aria-labelledby="tt"><form id="tform" novalidate>
+  <h2 id="tt">테스트 추가</h2>
+  <label class="f"><span>테스트 이름</span><input id="nname" maxlength="100"></label>
+  <label class="f"><span>과목</span><input id="nsubj" list="subjs" maxlength="20" placeholder="예: 중2-1, 대수"><datalist id="subjs"></datalist></label>
+  <p class="err" id="nerr" role="alert"></p>
+  <div class="foot"><button type="button" class="btn" id="ncancel">취소</button><button class="btn pri">추가</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="rec-api.js"></script>
+<script src="record.js"></script>
+</body>
+</html>
